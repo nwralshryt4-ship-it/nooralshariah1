@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f5c43">
+<title>نور الشريعة</title>
+<style>
+:root{--bg:#f6f3ea;--card:#fff;--ink:#1d2b24;--mut:#6b7a72;--g:#0f5c43;--gold:#c9a227;--line:#e3dccb}
+@media (prefers-color-scheme:dark){:root{--bg:#111a16;--card:#1a2620;--ink:#eee9da;--mut:#9fb0a6;--g:#2fa57c;--line:#2b3a32}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif;min-height:100vh}
+header{background:linear-gradient(135deg,#0f5c43,#1b7a5a);color:#fff;padding:22px 16px 16px;text-align:center;border-bottom:4px solid var(--gold)}
+header h1{margin:0;font-size:28px}
+header p{margin:4px 0 8px;font-size:13px;opacity:.85}
+header button{background:rgba(255,255,255,.18);font-size:13px;padding:6px 12px}
+main{max-width:720px;margin:0 auto;padding:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px 10px;text-align:center;cursor:pointer;font-size:20px;font-weight:700;color:var(--g)}
+.sec small{display:block;color:var(--mut);font-weight:400;font-size:12px;margin-top:6px}
+.sec .ic{font-size:34px;display:block;margin-bottom:6px}
+.row{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
+.row.c{display:flex;align-items:center;gap:10px;cursor:pointer}
+.row b{flex:1}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.top h2{margin:0;font-size:20px;color:var(--g);flex:1}
+button{font:inherit;border:0;border-radius:10px;padding:9px 14px;background:var(--g);color:#fff;cursor:pointer}
+button.alt{background:transparent;color:var(--g);border:1px solid var(--g)}
+button.del{background:#b3261e;padding:6px 10px;font-size:13px}
+.box{background:var(--card);border:1px dashed var(--gold);border-radius:12px;padding:12px;margin:12px 0}
+input{width:100%;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin:6px 0}
+.mut{color:var(--mut);font-size:14px;text-align:center;padding:18px}
+.vid{position:relative;margin-top:10px;border-radius:12px;overflow:hidden;aspect-ratio:16/9;background:#000}
+.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+</style>
+</head>
+<body>
+<header><h1>نور الشريعة</h1><p>العلوم الشرعية — أحمد شعبان مبروك</p><button id="authBtn"></button></header>
+<main id="app"></main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const ADMIN="nwralshryt4@gmail.com";
+firebase.initializeApp({
+  apiKey:"AIzaSyAu2ewiShGABbEJoJck_3phiMzjy-9SxTQ",
+  authDomain:"noor-al-sharia.firebaseapp.com",
+  projectId:"noor-al-sharia",
+  storageBucket:"noor-al-sharia.firebasestorage.app",
+  messagingSenderId:"631682302940",
+  appId:"1:631682302940:web:721f60577ad1480e994519"
+});
+const auth=firebase.auth(),db=firebase.firestore();db.settings({experimentalForceLongPolling:true});const col=db.collection("items");
+const SECS={fiqh:["فقه","⚖️"],tafsir:["تفسير","📖"],hadith:["حديث","📜"],aqeeda:["عقيدة","🕌"]};
+let items=[],isAdmin=false,view={s:null,b:null},loaded=false,loginOpen=false;
+const $=document.getElementById("app"),authBtn=document.getElementById("authBtn");
+const el=(t,a={},...k)=>{const e=document.createElement(t);for(const x in a){if(x==="on")for(const y in a.on)e.addEventListener(y,a.on[y]);else if(x==="text")e.textContent=a[x];else e.setAttribute(x,a[x])}k.flat().forEach(c=>c&&e.append(c));return e};
+const ytId=u=>{const m=(u||"").match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/);return m?m[1]:null};
+
+authBtn.onclick=()=>{if(isAdmin){auth.signOut()}else{loginOpen=!loginOpen;render()}};
+auth.onAuthStateChanged(u=>{isAdmin=!!u&&u.email===ADMIN;loginOpen=false;authBtn.textContent=isAdmin?"خروج المشرف":"دخول المشرف";render()});
+col.onSnapshot(s=>{loaded=true;items=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{loaded=true;render()});
+
+function loginBox(){
+  const e=el("input",{type:"email",placeholder:"البريد الإلكتروني",dir:"ltr"}),p=el("input",{type:"password",placeholder:"كلمة المرور",dir:"ltr"}),m=el("p",{class:"mut"});
+  return el("div",{class:"box"},e,p,m,el("button",{text:"دخول",on:{click:async()=>{try{await auth.signInWithEmailAndPassword(e.value.trim(),p.value)}catch(x){m.textContent="بيانات الدخول غير صحيحة"}}}}));
+}
+function render(){
+  $.replaceChildren();
+  if(loginOpen&&!isAdmin)$.append(loginBox());
+  if(!view.s){
+    const g=el("div",{class:"grid"});
+    for(const k in SECS){
+      const n=items.filter(i=>i.kind==="book"&&i.section===k).length;
+      g.append(el("div",{class:"sec",on:{click:()=>{view={s:k,b:null};render()}}},el("span",{class:"ic",text:SECS[k][1]}),SECS[k][0],el("small",{text:n+" كتاب"})));
+    }
+    $.append(g);return;
+  }
+  if(!view.b){
+    $.append(el("div",{class:"top"},el("button",{class:"alt",text:"→ رجوع",on:{click:()=>{view={s:null,b:null};render()}}}),el("h2",{text:SECS[view.s][0]})));
+    const bs=items.filter(i=>i.kind==="book"&&i.section===view.s).sort((a,b)=>a.ts-b.ts);
+    if(!bs.length)$.append(el("p",{class:"mut",text:loaded?"لا توجد كتب بعد.":"جاري التحميل..."}));
+    bs.forEach(b=>$.append(el("div",{class:"row c",on:{click:()=>{view.b=b.id;render()}}},el("span",{text:"📚"}),el("b",{text:b.title}),isAdmin?el("button",{class:"del",text:"حذف",on:{click:e=>{e.stopPropagation();rm(b,true)}}}):null)));
+    if(isAdmin){const i=el("input",{type:"text",placeholder:"اسم الكتاب"});
+      $.append(el("div",{class:"box"},el("b",{text:"إضافة كتاب"}),i,el("button",{text:"إضافة",on:{click:()=>add({kind:"book",section:view.s,title:i.value.trim()},i)}})));}
+    return;
+  }
+  const book=items.find(i=>i.id===view.b);
+  $.append(el("div",{class:"top"},el("button",{class:"alt",text:"→ رجوع",on:{click:()=>{view.b=null;render()}}}),el("h2",{text:book?book.title:""})));
+  const ls=items.filter(i=>i.kind==="lecture"&&i.bookId===view.b).sort((a,b)=>a.ts-b.ts);
+  if(!ls.length)$.append(el("p",{class:"mut",text:"لا توجد محاضرات بعد."}));
+  ls.forEach(l=>{
+    const r=el("div",{class:"row"},el("div",{style:"display:flex;gap:10px;align-items:center"},el("b",{text:"🎧 "+l.title,style:"flex:1"}),isAdmin?el("button",{class:"del",text:"حذف",on:{click:()=>rm(l)}}):null));
+    const v=el("div",{class:"vid"},el("iframe",{src:"https://www.youtube-nocookie.com/embed/"+l.vid+"?rel=0&modestbranding=1",allow:"encrypted-media;fullscreen",allowfullscreen:"",loading:"lazy"}));
+    r.append(v);$.append(r);
+  });
+  if(isAdmin){
+    const t=el("input",{type:"text",placeholder:"عنوان المحاضرة"}),u=el("input",{type:"text",placeholder:"رابط يوتيوب (غير مدرج)",dir:"ltr"}),m=el("p",{class:"mut"});
+    $.append(el("div",{class:"box"},el("b",{text:"إضافة محاضرة"}),t,u,m,el("button",{text:"إضافة",on:{click:async()=>{
+      const id=ytId(u.value);
+      if(!t.value.trim()||!id){m.textContent="اكتب العنوان وتأكد من رابط يوتيوب.";return}
+      await add({kind:"lecture",bookId:view.b,title:t.value.trim(),vid:id},t);u.value="";m.textContent="";
+    }}})));
+  }
+}
+function toast(t,bad){let d=document.getElementById("toast");if(!d){d=el("div",{id:"toast",style:"position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:10px 16px;border-radius:10px;color:#fff;z-index:9;max-width:90%;text-align:center"});document.body.append(d)}d.style.background=bad?"#b3261e":"#0f5c43";d.textContent=t;d.style.display="block";clearTimeout(d._t);d._t=setTimeout(()=>d.style.display="none",bad?9000:3000)}
+async function add(o,inp){
+  if(!o.title)return;o.ts=Date.now();
+  toast("جاري الحفظ... لا تغلق الصفحة");
+  try{await Promise.race([col.doc("i"+o.ts+Math.floor(Math.random()*1e4)).set(o),new Promise((_,r)=>setTimeout(()=>r({code:"timeout"}),20000))]);if(inp)inp.value="";toast("تم الحفظ ✓")}
+  catch(e){toast("لم يتم الحفظ: "+(e.code||e.message),true)}
+}
+async function rm(x,book){
+  if(!confirm("تأكيد الحذف؟"))return;
+  try{if(book)for(const l of items.filter(i=>i.bookId===x.id))await col.doc(l.id).delete();await col.doc(x.id).delete()}catch(e){toast("تعذر الحذف: "+(e.code||e.message),true)}
+}
+authBtn.textContent="دخول المشرف";render();
+</script>
+</body>
+</html>
